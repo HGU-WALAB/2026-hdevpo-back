@@ -1,0 +1,46 @@
+# Test profile: in-memory H2 and dummy values only. Hosts use the reserved .test TLD, so a
+# request that is not mocked can never reach the real GitHub or OpenAI API.
+spring:
+  datasource:
+    url: jdbc:h2:mem:${random.uuid};MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+
+custom:
+  jwt:
+    secret: dummy-jwt-secret-for-tests-only-not-real
+
+swagger:
+  auth:
+    user: test-user
+    password: dummy-swagger-password
+
+file:
+  dir: build/test-uploads
+  upload-dir: build/test-uploads
+
+app:
+  frontend-url: http://frontend.test
+
+github:
+  client-id: dummy-client-id
+  client-secret: dummy-client-secret
+  redirect-uri: http://backend.test/api/mileage/github/callback
+  token-url: http://github.test/login/oauth/access_token
+  api-base-url: http://api.github.test
+  token-encryption-key: dummy-token-encryption-key-for-tests
+
+openai:
+  api:
+    key: ""
+    base-url: http://api.openai.test/v1
