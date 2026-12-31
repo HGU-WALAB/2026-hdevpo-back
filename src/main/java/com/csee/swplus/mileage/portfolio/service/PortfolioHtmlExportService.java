@@ -659,14 +659,14 @@ public class PortfolioHtmlExportService {
             if (hasEmail) {
                 String emailEsc = escape(email.trim());
                 sb.append("              <div class=\"contact-item\">\n");
-                sb.append("                <span class=\"icon\">📧</span>\n");
+                sb.append("                <span class=\"icon\">").append(ICON_MAIL).append("</span>\n");
                 sb.append("                <a href=\"mailto:").append(emailEsc).append("\">").append(emailEsc).append("</a>\n");
                 sb.append("              </div>\n");
             }
             if (hasGithub) {
                 String gh = githubUrl.trim();
                 sb.append("              <div class=\"contact-item\">\n");
-                sb.append("                <span class=\"icon\">🐙</span>\n");
+                sb.append("                <span class=\"icon\">").append(ICON_CODE).append("</span>\n");
                 sb.append("                <a href=\"").append(escape(gh)).append("\" class=\"link-chip\" target=\"_blank\" rel=\"noreferrer\">\n");
                 sb.append("                  <span>GitHub</span>\n");
                 sb.append("                  <span>").append(escape(toGithubDisplayText(gh))).append("</span>\n");
@@ -690,7 +690,7 @@ public class PortfolioHtmlExportService {
                             ? p.getLabel().trim()
                             : "Link";
                     sb.append("              <div class=\"contact-item\">\n");
-                    sb.append("                <span class=\"icon\">🔗</span>\n");
+                    sb.append("                <span class=\"icon\">").append(ICON_LINK).append("</span>\n");
                     sb.append("                <a href=\"").append(escape(href))
                             .append("\" class=\"link-chip\" target=\"_blank\" rel=\"noreferrer\">\n");
                     sb.append("                  <span>").append(escape(label)).append("</span>\n");
@@ -788,7 +788,7 @@ public class PortfolioHtmlExportService {
                 }
                 sb.append("                    </div>\n");
                 sb.append("                    <a href=\"").append(escape(link)).append("\" class=\"link-chip\" target=\"_blank\" rel=\"noreferrer\">\n");
-                sb.append("                      <span>🔗</span>\n");
+                sb.append("                      <span class=\"icon\">").append(ICON_LINK).append("</span>\n");
                 sb.append("                      <span>GitHub 보기</span>\n");
                 sb.append("                    </a>\n");
                 sb.append("                  </div>\n");
@@ -968,52 +968,28 @@ public class PortfolioHtmlExportService {
         }
     }
 
-    /** blueStyle: `.role` and `.summary-chip` from [bio] blocks (first / second segment or first line / rest). */
-    private static String[] deriveRoleAndSummaryChip(List<String> paras) {
-        if (paras == null || paras.isEmpty()) {
+    /**
+     * blueStyle: `.role` and `.summary-chip` from [bio] lines. Each line is shown once: with two or more lines
+     * the first is the role; with three or more the second is the chip. A one-line bio goes to ABOUT ME only.
+     */
+    static String[] deriveRoleAndSummaryChip(List<String> paras) {
+        if (paras == null || paras.size() < 2) {
             return new String[] { "", "" };
         }
-        if (paras.size() >= 2) {
-            return new String[] { paras.get(0).trim(), paras.get(1).trim() };
-        }
-        String one = paras.get(0);
-        int nl = one.indexOf('\n');
-        if (nl > 0) {
-            return new String[] { one.substring(0, nl).trim(), one.substring(nl + 1).trim() };
-        }
-        String t = one.trim();
-        return new String[] { t, t };
+        String role = paras.get(0).trim();
+        String chip = paras.size() >= 3 ? paras.get(1).trim() : "";
+        return new String[] { role, chip };
     }
 
-    /** ABOUT ME paragraphs: from second segment onward (duplicates summary line when3+ segments), blueStyle. */
-    private static List<String> buildBlueStyleAboutParagraphs(List<String> paras) {
+    /** ABOUT ME paragraphs: the bio lines not already used as role or chip (see deriveRoleAndSummaryChip). */
+    static List<String> buildBlueStyleAboutParagraphs(List<String> paras) {
         List<String> about = new ArrayList<>();
         if (paras == null || paras.isEmpty()) {
             return about;
         }
-        if (paras.size() >= 3) {
-            for (int i = 1; i < paras.size(); i++) {
-                about.add(paras.get(i).trim());
-            }
-        } else if (paras.size() == 2) {
-            about.add(paras.get(1).trim());
-        } else {
-            String one = paras.get(0);
-            int nl = one.indexOf('\n');
-            if (nl > 0) {
-                String after = one.substring(nl + 1).trim();
-                for (String line : after.split("\\r?\\n")) {
-                    String t = line.trim();
-                    if (!t.isEmpty()) {
-                        about.add(t);
-                    }
-                }
-                if (about.isEmpty() && !after.isEmpty()) {
-                    about.add(after);
-                }
-            } else {
-                about.add(one.trim());
-            }
+        int first = paras.size() == 1 ? 0 : paras.size() == 2 ? 1 : 2;
+        for (int i = first; i < paras.size(); i++) {
+            about.add(paras.get(i).trim());
         }
         return about;
     }
@@ -1517,6 +1493,17 @@ public class PortfolioHtmlExportService {
             + "# STEP 2: INPUT DATA\n\n"
             + "```\n";
 
+    /** Inline SVG icons: unlike emoji they do not depend on an emoji font, which many PDF printers and servers lack. */
+    private static final String SVG_OPEN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\""
+            + " stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">";
+    static final String ICON_MAIL = SVG_OPEN
+            + "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7l9 6 9-6\"/></svg>";
+    static final String ICON_CODE = SVG_OPEN
+            + "<path d=\"M8 7l-5 5 5 5M16 7l5 5-5 5\"/></svg>";
+    static final String ICON_LINK = SVG_OPEN
+            + "<path d=\"M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1\"/>"
+            + "<path d=\"M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1\"/></svg>";
+
     private static final String CSS =
             ":root{--bg:#f9fafb;--card-bg:#ffffff;--text-main:#111827;--text-sub:#4b5563;--accent:#2563eb;--accent-soft:#e5edff;--border:#e5e7eb;}"
             + "*{box-sizing:border-box;margin:0;padding:0;}"
@@ -1535,8 +1522,10 @@ public class PortfolioHtmlExportService {
             + ".summary-chip span{font-weight:600;}"
             + ".contact-block{margin-top:16px;padding-top:12px;border-top:1px dashed rgba(148,163,184,0.6);}"
             + ".contact-label{font-size:12px;font-weight:600;color:#6b7280;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.08em;}"
-            + ".contact-item{font-size:13px;color:var(--text-main);display:flex;align-items:center;gap:8px;margin-bottom:6px;word-break:break-all;}"
-            + ".contact-item span.icon{font-size:14px;}"
+            + ".contact-item{font-size:13px;color:var(--text-main);display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0;overflow-wrap:anywhere;}"
+            + ".contact-item a{min-width:0;}"
+            + ".icon{display:inline-flex;flex:none;color:var(--accent,#2563eb);}"
+            + ".icon svg{width:14px;height:14px;}"
             + ".pill-group{display:flex;flex-wrap:wrap;gap:6px;}"
             + ".pill{font-size:11px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;color:#1d4ed8;background-color:#e5edff;border-radius:999px;padding:4px 9px;border:1px solid rgba(37,99,235,0.18);}"
             + ".section{margin-bottom:22px;}"
@@ -1557,6 +1546,8 @@ public class PortfolioHtmlExportService {
             + ".stack-badge{font-size:11px;padding:3px 7px;border-radius:999px;background-color:#eff6ff;color:#1d4ed8;border:1px solid rgba(37,99,235,0.25);}"
             + ".link-chip{font-size:11px;color:#1d4ed8;text-decoration:none;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background-color:#eff6ff;border:1px solid rgba(37,99,235,0.25);}"
             + ".link-chip span{font-size:11px;}"
+            + ".link-chip>span:first-child{flex:none;white-space:nowrap;}"
+            + ".link-chip .icon svg{width:12px;height:12px;}"
             + ".timeline{position:relative;padding-left:14px;margin-top:4px;}"
             + ".timeline::before{content:'';position:absolute;left:4px;top:2px;bottom:4px;width:1px;background:linear-gradient(to bottom,#e5e7eb,#d1d5db);}"
             + ".timeline-item{position:relative;padding-left:12px;margin-bottom:10px;}"
